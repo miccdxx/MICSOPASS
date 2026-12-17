@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Secure Password Generator</title>
+<style>
+  :root {
+    --black: #000000;
+    --panel: #0a0a0a;
+    --border: #2a2a00;
+    --yellow: #FFD700;
+    --yellow-bright: #FFEB3B;
+    --yellow-dim: #8a7500;
+    --yellow-soft: #b89a00;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: var(--black);
+    color: var(--yellow);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 2rem 1rem;
+    line-height: 1.5;
+  }
+
+  .container { width: 100%; max-width: 680px; }
+
+  .site-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .logo {
+    width: 120px;
+    height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--panel);
+    border: 2px solid var(--yellow);
+    border-radius: 24px;
+    padding: 14px;
+    box-shadow:
+      0 0 28px rgba(255, 215, 0, 0.18),
+      inset 0 0 12px rgba(255, 215, 0, 0.05);
+    transition: transform 0.25s, box-shadow 0.25s;
+  }
+
+  .logo:hover {
+    transform: translateY(-3px);
+    box-shadow:
+      0 0 38px rgba(255, 215, 0, 0.35),
+      inset 0 0 12px rgba(255, 215, 0, 0.08);
+  }
+
+  .logo img,
+  .logo svg {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  h1 {
+    font-size: 1.9rem;
+    text-align: center;
+    color: var(--yellow-bright);
+    letter-spacing: 0.5px;
+    text-shadow: 0 0 12px rgba(255, 215, 0, 0.25);
+  }
+
+  .subtitle {
+    text-align: center;
+    color: var(--yellow-soft);
+    margin-bottom: 2rem;
+    font-size: 0.95rem;
+  }
+
+  .password-box {
+    background: var(--panel);
+    border: 2px solid var(--yellow);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.08);
+  }
+
+  .password {
+    flex: 1;
+    font-family: 'Courier New', monospace;
+    font-size: 1.15rem;
+    word-break: break-all;
+    text-align: left;
+    color: var(--yellow-bright);
+    user-select: all;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+
+  .icon-btn {
+    background: var(--black);
+    border: 1.5px solid var(--yellow);
+    color: var(--yellow);
+    min-width: 46px;
+    height: 42px;
+    padding: 0 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    transition: background 0.15s, color 0.15s, transform 0.1s;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: inherit;
+  }
+
+  .icon-btn:hover:not(:disabled) { background: var(--yellow); color: var(--black); }
+  .icon-btn:active:not(:disabled) { transform: scale(0.96); }
+  .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .breach-status {
+    min-height: 26px;
+    font-size: 0.9rem;
+    text-align: center;
+    margin-bottom: 1rem;
+    font-weight: 600;
+  }
+
+  .breach-status.safe    { color: var(--yellow-bright); }
+  .breach-status.danger  { color: var(--yellow); text-shadow: 0 0 8px rgba(255,215,0,0.5); }
+  .breach-status.loading { color: var(--yellow-dim); }
+  .breach-status.error   { color: var(--yellow-dim); }
+
+  .strength {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .strength-bar {
+    flex: 1;
+    height: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+
+  #strengthFill {
+    height: 100%;
+    width: 0%;
+    transition: width 0.3s, background-color 0.3s;
+    background: var(--yellow);
+    border-radius: 5px;
+  }
+
+  #strengthLabel {
+    font-size: 0.85rem;
+    font-weight: 700;
+    white-space: nowrap;
+    min-width: 130px;
+    text-align: left;
+    color: var(--yellow);
+  }
+
+  .controls {
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .control-row { margin-bottom: 1.25rem; }
+  .control-row:last-child { margin-bottom: 0; }
+
+  .length-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--yellow);
+  }
+
+  .length-label span:last-child {
+    color: var(--yellow-bright);
+    font-family: monospace;
+    font-size: 1.1rem;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--yellow);
+    cursor: pointer;
+    height: 6px;
+    background: transparent;
+  }
+
+  .checkboxes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+
+  .checkboxes label {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.9rem;
+    cursor: pointer;
+    color: var(--yellow);
+    user-select: none;
+  }
+
+  .checkboxes input[type="checkbox"] {
+    accent-color: var(--yellow);
+    width: 17px;
+    height: 17px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .actions {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    flex: 1;
+    min-width: 150px;
+    padding: 0.8rem 1rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    transition: background 0.15s, color 0.15s, transform 0.1s;
+    font-family: inherit;
+  }
+
+  .btn:active:not(:disabled) { transform: scale(0.98); }
+
+  .btn-primary {
+    background: var(--yellow);
+    color: var(--black);
+    border: 1.5px solid var(--yellow);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--yellow-bright);
+    border-color: var(--yellow-bright);
+  }
+
+  .btn-secondary {
+    background: var(--black);
+    color: var(--yellow);
+    border: 1.5px solid var(--yellow);
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background: var(--yellow);
+    color: var(--black);
+  }
+
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .batch-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .batch-item {
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 0.65rem 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    animation: fadeIn 0.2s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .batch-item code {
+    flex: 1;
+    font-family: 'Courier New', monospace;
+    text-align: left;
+    color: var(--yellow-bright);
+    word-break: break-all;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  .batch-item .icon-btn {
+    height: 34px;
+    min-width: 40px;
+    font-size: 0.65rem;
+    padding: 0 8px;
+  }
+
+  .batch-status {
+    font-size: 0.78rem;
+    min-width: 95px;
+    text-align: right;
+    font-weight: 700;
+    color: var(--yellow-dim);
+    text-transform: uppercase;
+  }
+
+  .note {
+    text-align: center;
+    color: var(--yellow-dim);
+    font-size: 0.8rem;
+    margin-top: 2rem;
+    line-height: 1.9;
+    padding: 1rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .note code {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--yellow);
+    padding: 0.1em 0.45em;
+    border-radius: 4px;
+    font-size: 0.85em;
+    display: inline-block;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--yellow);
+    color: var(--black);
+    padding: 0.65rem 1.3rem;
+    border-radius: 8px;
+    font-weight: 800;
+    font-size: 0.85rem;
+    opacity: 0;
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+    z-index: 1000;
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.4);
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  ::selection { background: var(--yellow); color: var(--black); }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--black); }
+  ::-webkit-scrollbar-thumb { background: var(--yellow-dim); border-radius: 5px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--yellow); }
+
+  @media (max-width: 480px) {
+    .checkboxes { grid-template-columns: 1fr; }
+    h1 { font-size: 1.45rem; }
+    .password { font-size: 1rem; }
+    #strengthLabel { min-width: 105px; font-size: 0.8rem; }
+    .logo { width: 96px; height: 96px; padding: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ############################################################
+     ############################################################
+                                                               
+       PUT YOUR LOGO URL / PATH HERE - EDIT THE LINE BELOW      
+                                                               
+     ############################################################
+     ############################################################
+
+     Change the string between the quotes to point at your PNG logo.
+
+     EXAMPLES:
+
+       Same folder as this HTML:
+           "logo.png"
+
+       Inside a subfolder:
+           "assets/logo.png"
+           "images/logo.png"
+
+       Full GitHub raw URL:
+           "https://raw.githubusercontent.com/USERNAME/REPO/main/logo.png"
+
+       Any hosted URL:
+           "https://your-domain.com/logo.png"
+
+     You only need to change THIS ONE LINE.
+     The top logo AND the browser tab icon both update automatically.
+     ############################################################ -->
+
+<script>
+  window.LOGO_SRC = "logo.png";
+</script>
+
+<!-- ############################################################
+     DO NOT EDIT BELOW THIS LINE
+     ############################################################ -->
+
+<main class="container">
+
+  <header class="site-header">
+    <div class="logo" aria-label="Site logo" role="img">
+      <img id="logoImg" alt="Site logo"
+           onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='block';">
+      <svg id="logoFallback" style="display:none" viewBox="0 0 64 64"
+           xmlns="http://www.w3.org/2000/svg" fill="none">
+        <rect x="14" y="28" width="36" height="28" rx="4"
+              stroke="#FFD700" stroke-width="3" fill="none"/>
+        <path d="M22 28V20a10 10 0 0 1 20 0v8"
+              stroke="#FFD700" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <circle cx="32" cy="42" r="3" fill="#FFD700"/>
+        <rect x="30.5" y="42" width="3" height="8" fill="#FFD700"/>
+      </svg>
+    </div>
+    <h1>Secure Password Generator</h1>
+    <p class="subtitle">Strong, random passwords generated locally in your browser</p>
+  </header>
+
+  <div class="password-box">
+    <code id="passwordDisplay" class="password">—</code>
+    <button id="copyBtn" class="icon-btn" title="Copy password">Copy</button>
+    <button id="regenerateBtn" class="icon-btn" title="Generate new password">New</button>
+  </div>
+
+  <div id="breachStatus" class="breach-status"></div>
+
+  <div class="strength">
+    <div class="strength-bar"><div id="strengthFill"></div></div>
+    <span id="strengthLabel">—</span>
+  </div>
+
+  <div class="controls">
+    <div class="control-row">
+      <div class="length-label">
+        <span>Length</span>
+        <span id="lengthValue">16</span>
+      </div>
+      <input type="range" id="lengthSlider" min="8" max="64" value="16" step="1">
+    </div>
+
+    <div class="control-row">
+      <div class="checkboxes">
+        <label><input type="checkbox" id="includeUpper" checked> Uppercase (A-Z)</label>
+        <label><input type="checkbox" id="includeLower" checked> Lowercase (a-z)</label>
+        <label><input type="checkbox" id="includeNumbers" checked> Numbers (0-9)</label>
+        <label><input type="checkbox" id="includeSymbols" checked> Symbols (!@#$...)</label>
+        <label><input type="checkbox" id="excludeSimilar"> Exclude similar (l, 1, O, 0)</label>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="checkBreachBtn" class="btn btn-primary">Check Breach</button>
+      <button id="generateBatchBtn" class="btn btn-secondary">Generate 5 Passwords</button>
+    </div>
+  </div>
+
+  <div id="batchList" class="batch-list"></div>
+
+  <p class="note">
+    All passwords are generated locally in your browser using <code>crypto.getRandomValues</code> — nothing is sent to any server.<br>
+    Breach check uses k-Anonymity: only the first 5 characters of a SHA-1 hash are sent, and your password never leaves your device.
+  </p>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function applyLogoConfig() {
+  const src = window.LOGO_SRC;
+  if (!src) return;
+
+  const img = document.getElementById('logoImg');
+  if (img) img.src = src;
+
+  // Also set the browser tab icon (favicon) to the same image
+  const link = document.createElement('link');
+  link.rel = 'icon';
+  link.type = 'image/png';
+  link.href = src;
+  document.head.appendChild(link);
+})();
+
+'use strict';
+
+const CHARSETS = {
+  upper:   'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+  lower:   'abcdefghijklmnopqrstuvwxyz',
+  numbers: '0123456789',
+  symbols: '!@#$%^&*()_+-=[]{}|;:,.<>?/~`'
+};
+
+const SIMILAR_CHARS = new Set(['l', 'I', '1', '|', 'O', '0', 'o']);
+
+function secureRandomInt(max) {
+  if (max <= 0) throw new Error('max must be > 0');
+  if (max === 1) return 0;
+
+  if (max <= 256) {
+    const limit = Math.floor(256 / max) * max;
+    const arr = new Uint8Array(1);
+    while (true) {
+      crypto.getRandomValues(arr);
+      if (arr[0] < limit) return arr[0] % max;
+    }
+  } else {
+    const limit = Math.floor(4294967296 / max) * max;
+    const arr = new Uint32Array(1);
+    while (true) {
+      crypto.getRandomValues(arr);
+      if (arr[0] < limit) return arr[0] % max;
+    }
+  }
+}
+
+function buildCategories(options) {
+  const cats = [];
+  if (options.includeUpper)   cats.push(CHARSETS.upper);
+  if (options.includeLower)   cats.push(CHARSETS.lower);
+  if (options.includeNumbers) cats.push(CHARSETS.numbers);
+  if (options.includeSymbols) cats.push(CHARSETS.symbols);
+
+  if (options.excludeSimilar) {
+    return cats
+      .map(c => [...c].filter(ch => !SIMILAR_CHARS.has(ch)).join(''))
+      .filter(c => c.length > 0);
+  }
+  return cats;
+}
+
+function generatePassword(options) {
+  const categories = buildCategories(options);
+  if (categories.length === 0) return '';
+
+  const pool = categories.join('');
+  const minLen = Math.max(options.length, categories.length);
+  const chars = [];
+
+  for (const cat of categories) chars.push(cat[secureRandomInt(cat.length)]);
+  for (let i = chars.length; i < minLen; i++) chars.push(pool[secureRandomInt(pool.length)]);
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = secureRandomInt(i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join('');
+}
+
+function getPoolSize(options) {
+  return buildCategories(options).join('').length;
+}
+
+function calculateStrength(password, poolSize) {
+  const entropy = password.length * Math.log2(poolSize || 1);
+  let level, label;
+  if (entropy < 40)       { level = 1; label = 'WEAK'; }
+  else if (entropy < 60)  { level = 2; label = 'FAIR'; }
+  else if (entropy < 80)  { level = 3; label = 'GOOD'; }
+  else                    { level = 4; label = 'STRONG'; }
+  return { level, label, entropy: Math.round(entropy) };
+}
+
+function sha1Hex(input) {
+  const bytes = new TextEncoder().encode(input);
+  const bitLen = bytes.length * 8;
+  const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
+  const padded = new Uint8Array(paddedLen);
+  padded.set(bytes);
+  padded[bytes.length] = 0x80;
+
+  const view = new DataView(padded.buffer);
+  view.setUint32(paddedLen - 4, bitLen >>> 0);
+  view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000));
+
+  let h0 = 0x67452301, h1 = 0xEFCDAB89, h2 = 0x98BADCFE,
+      h3 = 0x10325476, h4 = 0xC3D2E1F0;
+
+  for (let i = 0; i < paddedLen; i += 64) {
+    const w = new Uint32Array(80);
+    for (let j = 0; j < 16; j++) w[j] = view.getUint32(i + j * 4);
+    for (let j = 16; j < 80; j++) {
+      const x = w[j - 3] ^ w[j - 8] ^ w[j - 14] ^ w[j - 16];
+      w[j] = ((x << 1) | (x >>> 31)) >>> 0;
+    }
+    let a = h0, b = h1, c = h2, d = h3, e = h4;
+    for (let j = 0; j < 80; j++) {
+      let f, k;
+      if (j < 20)      { f = (b & c) | ((~b) & d); k = 0x5A827999; }
+      else if (j < 40) { f = b ^ c ^ d;            k = 0x6ED9EBA1; }
+      else if (j < 60) { f = (b & c) | (b & d) | (c & d); k = 0x8F1BBCDC; }
+      else             { f = b ^ c ^ d;            k = 0xCA62C1D6; }
+      const temp = (((a << 5) | (a >>> 27)) + f + e + k + w[j]) >>> 0;
+      e = d; d = c; c = ((b << 30) | (b >>> 2)) >>> 0; b = a; a = temp;
+    }
+    h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0;
+    h3 = (h3 + d) >>> 0; h4 = (h4 + e) >>> 0;
+  }
+  return [h0, h1, h2, h3, h4].map(h => h.toString(16).padStart(8, '0')).join('');
+}
+
+async function checkBreach(password) {
+  const hash   = sha1Hex(password).toUpperCase();
+  const prefix = hash.slice(0, 5);
+  const suffix = hash.slice(5);
+
+  const controller = new AbortController();
+  const timeoutId  = setTimeout(() => controller.abort(), 10000);
+
+  try {
+    const response = await fetch(
+      `https://api.pwnedpasswords.com/range/${prefix}`,
+      { signal: controller.signal }
+    );
+    if (!response.ok) throw new Error('API error: ' + response.status);
+    const text = await response.text();
+    for (const line of text.split('\n')) {
+      const [hashSuffix, count] = line.trim().split(':');
+      if (hashSuffix === suffix) return parseInt(count, 10);
+    }
+    return 0;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+async function copyToClipboard(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (_) {}
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  let success = false;
+  try { success = document.execCommand('copy'); } catch (_) {}
+  document.body.removeChild(textarea);
+  return success;
+}
+
+function showToast(message) {
+  const t = document.getElementById('toast');
+  t.textContent = message;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function getOptions() {
+  return {
+    length:         parseInt(document.getElementById('lengthSlider').value, 10),
+    includeUpper:   document.getElementById('includeUpper').checked,
+    includeLower:   document.getElementById('includeLower').checked,
+    includeNumbers: document.getElementById('includeNumbers').checked,
+    includeSymbols: document.getElementById('includeSymbols').checked,
+    excludeSimilar: document.getElementById('excludeSimilar').checked
+  };
+}
+
+function updateStrengthUI(password, poolSize) {
+  const fill  = document.getElementById('strengthFill');
+  const label = document.getElementById('strengthLabel');
+  if (!password) {
+    fill.style.width = '0%';
+    label.textContent = '—';
+    return;
+  }
+  const s = calculateStrength(password, poolSize);
+  fill.style.width = (s.level / 4 * 100) + '%';
+  label.textContent = `${s.label} (${s.entropy} bits)`;
+}
+
+function generateMain() {
+  const options  = getOptions();
+  const password = generatePassword(options);
+  const poolSize = getPoolSize(options);
+  const display  = document.getElementById('passwordDisplay');
+  const status   = document.getElementById('breachStatus');
+
+  if (!password) {
+    display.textContent = '— Select at least one character type —';
+    status.textContent = '';
+    status.className = 'breach-status';
+    updateStrengthUI('', 0);
+    return;
+  }
+  display.textContent = password;
+  status.textContent = '';
+  status.className = 'breach-status';
+  updateStrengthUI(password, poolSize);
+}
+
+function renderBatch() {
+  const options = getOptions();
+  const list    = document.getElementById('batchList');
+  list.innerHTML = '';
+
+  const passwords = [];
+  for (let i = 0; i < 5; i++) {
+    const pw = generatePassword(options);
+    if (pw) passwords.push(pw);
+  }
+  if (passwords.length === 0) {
+    showToast('Select at least one character type');
+    return;
+  }
+
+  passwords.forEach(pw => {
+    const item = document.createElement('div');
+    item.className = 'batch-item';
+
+    const code = document.createElement('code');
+    code.textContent = pw;
+
+    const copyBtn = document.createElement('button');
+    copyBtn.className = 'icon-btn';
+    copyBtn.title = 'Copy';
+    copyBtn.textContent = 'Copy';
+    copyBtn.addEventListener('click', async () => {
+      const ok = await copyToClipboard(pw);
+      showToast(ok ? 'Copied to clipboard' : 'Copy failed');
+    });
+
+    const checkBtn = document.createElement('button');
+    checkBtn.className = 'icon-btn';
+    checkBtn.title = 'Check breach';
+    checkBtn.textContent = 'Check';
+
+    const status = document.createElement('span');
+    status.className = 'batch-status';
+
+    checkBtn.addEventListener('click', async () => {
+      checkBtn.disabled = true;
+      status.textContent = '...';
+      try {
+        const n = await checkBreach(pw);
+        status.textContent = n === 0 ? 'Safe' : `Pwned (${n.toLocaleString()})`;
+      } catch (_) {
+        status.textContent = 'Error';
+      }
+      checkBtn.disabled = false;
+    });
+
+    item.append(code, copyBtn, checkBtn, status);
+    list.appendChild(item);
+  });
+}
+
+const slider    = document.getElementById('lengthSlider');
+const lengthVal = document.getElementById('lengthValue');
+const checkboxes = ['includeUpper','includeLower','includeNumbers','includeSymbols','excludeSimilar'];
+
+slider.addEventListener('input', () => {
+  lengthVal.textContent = slider.value;
+  generateMain();
+});
+
+checkboxes.forEach(id => {
+  document.getElementById(id).addEventListener('change', generateMain);
+});
+
+['includeUpper','includeLower','includeNumbers','includeSymbols'].forEach(id => {
+  document.getElementById(id).addEventListener('change', (e) => {
+    const anyChecked = ['includeUpper','includeLower','includeNumbers','includeSymbols']
+      .some(cid => document.getElementById(cid).checked);
+    if (!anyChecked) {
+      e.target.checked = true;
+      showToast('At least one character type required');
+    }
+  });
+});
+
+document.getElementById('copyBtn').addEventListener('click', async () => {
+  const pw = document.getElementById('passwordDisplay').textContent;
+  if (!pw || pw.startsWith('—')) return;
+  const ok = await copyToClipboard(pw);
+  showToast(ok ? 'Copied to clipboard' : 'Copy failed');
+});
+
+document.getElementById('regenerateBtn').addEventListener('click', generateMain);
+
+document.getElementById('checkBreachBtn').addEventListener('click', async () => {
+  const pw = document.getElementById('passwordDisplay').textContent;
+  if (!pw || pw.startsWith('—')) {
+    showToast('No password to check');
+    return;
+  }
+  const btn    = document.getElementById('checkBreachBtn');
+  const status = document.getElementById('breachStatus');
+
+  btn.disabled = true;
+  status.textContent = 'Checking...';
+  status.className = 'breach-status loading';
+
+  try {
+    const count = await checkBreach(pw);
+    if (count === 0) {
+      status.textContent = 'SAFE — This password has never appeared in a known breach';
+      status.className = 'breach-status safe';
+    } else {
+      status.textContent = `DANGER — Found ${count.toLocaleString()} times in breaches, do NOT use`;
+      status.className = 'breach-status danger';
+    }
+  } catch (_) {
+    status.textContent = 'Could not reach the breach service';
+    status.className = 'breach-status error';
+  }
+  btn.disabled = false;
+});
+
+document.getElementById('generateBatchBtn').addEventListener('click', renderBatch);
+
+generateMain();
+</script>
+</body>
+</html>
